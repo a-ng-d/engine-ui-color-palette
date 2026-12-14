@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Vision simulation**: the eight modes now use the Machado, Oliveira & Fernandes (2009) model, applied in linear sRGB (severity 1.0 for Protanopia, Deuteranopia and Tritanopia, 0.6 for the anomalous modes; Achromatopsia is the relative luminance, Achromatomaly 60% of it). The former fixed matrices worked on gamma-encoded RGB and turned greens gray-blue under Protanopia and purple under Deuteranopia (`#16A34A` gave `#53545F` and `#4B4065`, now `#A49442` and `#958951`). Every simulated shade and the contrast scores computed on them change
+
 ## [1.12.2] - 2026-11-04
 
 ### Added
