@@ -7,58 +7,66 @@ import {
 } from '@tps/configuration.types'
 import { Channel, ChannelWithAlpha, HexModel } from '@tps/color.types'
 
+const achromatopsia = [
+  [0.2126, 0.7152, 0.0722],
+  [0.2126, 0.7152, 0.0722],
+  [0.2126, 0.7152, 0.0722],
+]
+
 const colorBlindMatrices = {
   PROTANOPIA: [
-    [0.567, 0.433, 0],
-    [0.558, 0.442, 0],
-    [0, 0.242, 0.758],
+    [0.152286, 1.052583, -0.204868],
+    [0.114503, 0.786281, 0.099216],
+    [-0.003882, -0.048116, 1.051998],
   ],
   PROTANOMALY: [
-    [0.817, 0.183, 0],
-    [0.333, 0.667, 0],
-    [0, 0.125, 0.875],
+    [0.38545, 0.769005, -0.154455],
+    [0.100526, 0.829802, 0.069673],
+    [-0.007442, -0.02219, 1.029632],
   ],
   DEUTERANOPIA: [
-    [0.625, 0.375, 0],
-    [0.7, 0.3, 0],
-    [0, 0.3, 0.7],
+    [0.367322, 0.860646, -0.227968],
+    [0.280085, 0.672501, 0.047413],
+    [-0.01182, 0.04294, 0.968881],
   ],
   DEUTERANOMALY: [
-    [0.8, 0.2, 0],
-    [0.258, 0.742, 0],
-    [0, 0.142, 0.858],
+    [0.498864, 0.674741, -0.173604],
+    [0.205199, 0.754872, 0.039929],
+    [-0.011131, 0.030969, 0.980162],
   ],
   TRITANOPIA: [
-    [0.95, 0.05, 0],
-    [0, 0.433, 0.567],
-    [0, 0.475, 0.525],
+    [1.255528, -0.076749, -0.178779],
+    [-0.078411, 0.930809, 0.147602],
+    [0.004733, 0.691367, 0.3039],
   ],
   TRITANOMALY: [
-    [0.967, 0.033, 0],
-    [0, 0.733, 0.267],
-    [0, 0.183, 0.817],
+    [1.104996, -0.046633, -0.058363],
+    [-0.032137, 0.971635, 0.060503],
+    [0.001336, 0.317922, 0.680742],
   ],
-  ACHROMATOPSIA: [
-    [0.299, 0.587, 0.114],
-    [0.299, 0.587, 0.114],
-    [0.299, 0.587, 0.114],
-  ],
-  ACHROMATOMALY: [
-    [0.618, 0.32, 0.062],
-    [0.163, 0.775, 0.062],
-    [0.163, 0.32, 0.516],
-  ],
+  ACHROMATOPSIA: achromatopsia,
+  ACHROMATOMALY: achromatopsia.map((row, i) =>
+    row.map((value, j) => 0.6 * value + (i === j ? 0.4 : 0))
+  ),
+}
+
+const decodeSrgb = (channel: number): number => {
+  const c = channel / 255
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+}
+
+const encodeSrgb = (channel: number): number => {
+  const c = Math.min(1, Math.max(0, channel))
+  const encoded = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055
+  return Math.round(encoded * 255)
 }
 
 const applyColorMatrix = (color: Channel, matrix: number[][]): Channel => {
-  const [r, g, b] = color
-  const [m1, m2, m3] = matrix
+  const linear = color.map(decodeSrgb)
 
-  return [
-    Math.round(r * m1[0] + g * m1[1] + b * m1[2]),
-    Math.round(r * m2[0] + g * m2[1] + b * m2[2]),
-    Math.round(r * m3[0] + g * m3[1] + b * m3[2]),
-  ]
+  return matrix.map((row) =>
+    encodeSrgb(row.reduce((sum, m, i) => sum + m * linear[i], 0))
+  ) as Channel
 }
 
 const rgbToCmyk = (

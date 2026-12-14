@@ -91,6 +91,38 @@ describe('Color', () => {
     })
   })
 
+  it('should simulate color blindness with the Machado 2009 model in linear sRGB', () => {
+    const red: Channel = [220, 38, 38]
+    const green: Channel = [22, 163, 74]
+    const expected: Partial<
+      Record<VisionSimulationModeConfiguration, [string, string]>
+    > = {
+      NONE: ['#dc2626', '#16a34a'],
+      PROTANOPIA: ['#635923', '#a49442'],
+      DEUTERANOPIA: ['#8f801b', '#958951'],
+      ACHROMATOPSIA: ['#727272', '#8e8e8e'],
+      ACHROMATOMALY: ['#a75c5c', '#719778'],
+    }
+
+    Object.entries(expected).forEach(([mode, [redHex, greenHex]]) => {
+      const color = new Color({
+        visionSimulationMode: mode as VisionSimulationModeConfiguration,
+      })
+
+      expect(color.simulateColorBlindHex(red)).toBe(redHex)
+      expect(color.simulateColorBlindHex(green)).toBe(greenHex)
+    })
+  })
+
+  it('should keep simulated channels within the sRGB gamut', () => {
+    const color = new Color({ visionSimulationMode: 'TRITANOPIA' })
+
+    color.simulateColorBlindRgb([0, 0, 255]).forEach((channel) => {
+      expect(channel).toBeGreaterThanOrEqual(0)
+      expect(channel).toBeLessThanOrEqual(255)
+    })
+  })
+
   it('should correctly mix colors', () => {
     const color = new Color({ sourceColor })
 
